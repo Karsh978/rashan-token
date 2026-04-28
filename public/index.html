@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Rashan Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-5 font-sans">
+
+    <div class="max-w-6xl mx-auto">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold text-blue-800">🛒 Rashan Token Dashboard</h1>
+            <div class="space-x-2">
+                <button onclick="window.location.href='/api/download-report'" class="bg-green-600 text-white px-4 py-2 rounded shadow hover:bg-green-700">📥 Download Report</button>
+                <a href="/auth/logout" class="bg-red-500 text-white px-4 py-2 rounded shadow">Logout</a>
+            </div>
+        </div>
+
+        <div class="mb-6 flex items-center justify-between bg-white p-4 rounded-lg shadow border-l-8 border-blue-600">
+            <span class="text-xl font-bold">Dukan ka Status: 
+                <span id="shopStatusText" class="text-green-600 font-bold">OPEN</span>
+            </span>
+            <button id="toggleBtn" onclick="toggleShop()" class="bg-gray-800 text-white px-6 py-2 rounded-full font-bold transition hover:scale-105">
+                Shop Band Karein
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-blue-600 text-white p-5 rounded-lg shadow-lg text-center">
+                <p class="text-lg opacity-80">Total Booked</p>
+                <h2 id="statTotal" class="text-4xl font-bold">0</h2>
+            </div>
+            <div class="bg-green-500 text-white p-5 rounded-lg shadow-lg text-center">
+                <p class="text-lg opacity-80">Completed</p>
+                <h2 id="statDone" class="text-4xl font-bold">0</h2>
+            </div>
+            <div class="bg-yellow-500 text-white p-5 rounded-lg shadow-lg text-center">
+                <p class="text-lg opacity-80">Pending</p>
+                <h2 id="statPending" class="text-4xl font-bold">0</h2>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow-lg mb-6 border-l-8 border-green-600">
+    <h3 class="text-xl font-bold mb-4 text-green-700">📋 Register Valid Ration Cards</h3>
+    <div class="flex gap-2 mb-4">
+        <input id="newCardNo" type="text" placeholder="Ration Card No." class="border p-2 rounded flex-1">
+        <input id="newCardName" type="text" placeholder="Holder Name" class="border p-2 rounded flex-1">
+        <button onclick="addValidCard()" class="bg-green-600 text-white px-6 py-2 rounded">Register Card</button>
+    </div>
+</div>
+
+        <div class="bg-white p-4 rounded-lg shadow mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="font-bold mb-2">➕ Manual Token Entry</h3>
+                    <div class="flex gap-2">
+                        <input id="mCard" type="text" placeholder="Card Number" class="border p-2 rounded flex-1">
+                        <select id="mSlot" class="border p-2 rounded">
+                            <option value="10AM-12PM">10-12 (Morn)</option>
+                            <option value="12PM-2PM">12-2 (After)</option>
+                            <option value="2PM-4PM">2-4 (Even)</option>
+                        </select>
+                        <button onclick="addManualToken()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Add</button>
+                    </div>
+                </div>
+
+                <div class="flex gap-4">
+                    <div class="flex-1">
+                        <h3 class="font-bold mb-2">📅 Din Chunein (History)</h3>
+                        <input type="date" id="dateFilter" onchange="fetchTokens()" class="border p-2 rounded w-full border-blue-400">
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-bold mb-2">🔍 Search Card</h3>
+                        <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Search..." class="border p-2 rounded w-full border-blue-400">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow-lg mb-6 border-l-8 border-orange-500">
+            <h3 class="text-xl font-bold mb-3 flex items-center">📢 Sabko Suchna Bhejein (Broadcast)</h3>
+            <p class="text-sm text-gray-500 mb-4">Upar chuni gayi tarikh ke logon ko message jayega.</p>
+            <div class="flex flex-col gap-3">
+                <textarea id="broadcastMsg" rows="2" placeholder="Example: Aaj sirf Gehu milega, chawal kal aayega..." 
+                          class="w-full border-2 border-orange-200 p-3 rounded-lg focus:outline-none focus:border-orange-500"></textarea>
+                <button id="broadcastBtn" onclick="sendBroadcast()" 
+                        class="bg-orange-500 text-white font-bold py-2 px-6 rounded-lg shadow hover:bg-orange-600 transition">
+                    🚀 Sabko WhatsApp Bhejein
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-white shadow-xl rounded-lg overflow-hidden">
+            <table class="w-full text-left border-collapse" id="tokenTable">
+                <thead class="bg-blue-800 text-white">
+                    <tr>
+                        <th class="p-4 text-center">No.</th>
+                        <th class="p-4">Card Number</th>
+                        <th class="p-4">Slot</th>
+                        <th class="p-4">Status</th>
+                        <th class="p-4 text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="tokenTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Page load par aaj ki date set karein
+        document.getElementById('dateFilter').value = new Date().toISOString().split('T')[0];
+
+        async function fetchTokens() {
+            const date = document.getElementById('dateFilter').value;
+            try {
+                // Date bhej rahe hain backend ko
+                const res = await fetch(`/api/tokens?date=${date}`);
+                if (res.status === 401) return window.location.href = '/login.html';
+                
+                const tokens = await res.json();
+                updateStats(tokens);
+                renderTable(tokens);
+            } catch (e) { console.error(e); }
+        }
+
+        function updateStats(tokens) {
+            document.getElementById('statTotal').innerText = tokens.length;
+            document.getElementById('statDone').innerText = tokens.filter(t => t.status === 'Completed').length;
+            document.getElementById('statPending').innerText = tokens.filter(t => t.status === 'Pending').length;
+        }
+
+        function renderTable(tokens) {
+            const tableBody = document.getElementById('tokenTableBody');
+            tableBody.innerHTML = '';
+            tokens.forEach(t => {
+                // Done aur Undo button ka logic
+                const actionBtn = t.status === 'Pending' 
+                    ? `<button onclick="markDone('${t._id}')" class="bg-blue-600 text-white px-4 py-1 rounded shadow hover:bg-blue-700">Mark Done</button>` 
+                    : `<button onclick="undoDone('${t._id}')" class="bg-gray-500 text-white px-4 py-1 rounded shadow hover:bg-gray-600">Undo</button>`;
+
+                tableBody.innerHTML += `
+                    <tr class="border-b hover:bg-gray-50 transition ${t.status === 'Completed' ? 'bg-green-50' : ''}">
+                        <td class="p-4 text-center font-bold">#${t.tokenNumber}</td>
+                        <td class="p-4">${t.rationCardNo}</td>
+                        <td class="p-4 text-gray-600">${t.slot}</td>
+                        <td class="p-4">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold ${t.status === 'Completed' ? 'bg-green-200 text-green-800' : 'bg-yellow-200 text-yellow-800'}">
+                                ${t.status}
+                            </span>
+                        </td>
+                        <td class="p-4 text-center">
+                            ${actionBtn}
+                        </td>
+                    </tr>`;
+            });
+        }
+
+       // 'Mark Done' फंक्शन को अपडेट करें
+async function markDone(id) {
+    const wheat = confirm("Kya Gehu diya gaya?") ? 'Received' : 'Pending';
+    const rice = confirm("Kya Chawal diya gaya?") ? 'Received' : 'Pending';
+    const sugar = confirm("Kya Cheeni di gayi?") ? 'Received' : 'Pending';
+
+    await fetch(`/api/complete-token/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: { wheat, rice, sugar } })
+    });
+    fetchTokens();
+}
+        async function undoDone(id) {
+            if(confirm("Kya aap ise wapas Pending karna chahte hain?")) {
+                await fetch(`/api/undo-token/${id}`, { method: 'POST' });
+                fetchTokens();
+            }
+        }
+
+        async function addManualToken() {
+            const cardNo = document.getElementById('mCard').value;
+            const slot = document.getElementById('mSlot').value;
+            const date = document.getElementById('dateFilter').value; // Chuni gayi date par add karega
+            
+            if(!cardNo) return alert("Card Number dalo!");
+            
+            await fetch('/api/manual-token', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ cardNo, slot, date })
+            });
+            document.getElementById('mCard').value = '';
+            fetchTokens();
+        }
+
+        async function loadShopStatus() {
+            const res = await fetch('/api/shop-status');
+            const data = await res.json();
+            updateShopUI(data.isOpen);
+        }
+
+        function updateShopUI(isOpen) {
+            const text = document.getElementById('shopStatusText');
+            const btn = document.getElementById('toggleBtn');
+            if(isOpen) {
+                text.innerText = "KHULI HAI (OPEN)";
+                text.className = "text-green-600 font-bold";
+                btn.innerText = "Dukan Band Karein";
+                btn.className = "bg-red-600 text-white px-6 py-2 rounded-full font-bold";
+            } else {
+                text.innerText = "BAND HAI (CLOSED)";
+                text.className = "text-red-600 font-bold";
+                btn.innerText = "Dukan Chalu Karein";
+                btn.className = "bg-green-600 text-white px-6 py-2 rounded-full font-bold";
+            }
+        }
+
+
+        //valid card
+        async function addValidCard() {
+    const cardNo = document.getElementById('newCardNo').value;
+    const name = document.getElementById('newCardName').value;
+    if(!cardNo) return alert("Number dalo!");
+
+    const res = await fetch('/api/add-valid-card', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ cardNo, name })
+    });
+    const data = await res.json();
+    if(data.success) {
+        alert("Card Register Ho Gaya!");
+        location.reload();
+    } else {
+        alert("Error: " + data.error);
+    }
+} 
+
+
+
+        async function toggleShop() {
+            const res = await fetch('/api/toggle-shop', { method: 'POST' });
+            const data = await res.json();
+            updateShopUI(data.isOpen);
+        }
+
+        async function sendBroadcast() {
+            const msg = document.getElementById('broadcastMsg').value;
+            const date = document.getElementById('dateFilter').value;
+            if (!msg) return alert("Kuch toh likho bhai!");
+
+            if (!confirm(`Kya aap sach mein ${date} ke sabhi logon ko ye message bhejna chahte hain?`)) return;
+
+            const btn = document.getElementById('broadcastBtn');
+            btn.innerText = "Bhej raha hoon... ⏳";
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/broadcast', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg, date: date }) // Date ke sath bhej rahe hain
+                });
+                const data = await res.json();
+                if(data.success) {
+                    alert(`Safar raha! ${data.count} logon ko message bhej diya gaya.`);
+                    document.getElementById('broadcastMsg').value = '';
+                } else {
+                    alert("Error: " + data.error);
+                }
+            } catch (e) {
+                alert("Kuch galti hui!");
+            } finally {
+                btn.innerText = "🚀 Sabko WhatsApp Bhejein";
+                btn.disabled = false;
+            }
+        }
+
+        function filterTable() {
+            let input = document.getElementById("searchInput").value.toUpperCase();
+            let rows = document.getElementById("tokenTableBody").getElementsByTagName("tr");
+            for (let row of rows) {
+                let cardCell = row.getElementsByTagName("td")[1];
+                if (cardCell) {
+                    let textValue = cardCell.textContent || cardCell.innerText;
+                    row.style.display = textValue.toUpperCase().indexOf(input) > -1 ? "" : "none";
+                }
+            }
+        }
+
+        // Initial Load
+        loadShopStatus();
+        fetchTokens();
+        
+        // Auto Refresh only if date is Today
+        setInterval(() => {
+            const today = new Date().toISOString().split('T')[0];
+            if (document.getElementById('dateFilter').value === today) {
+                fetchTokens();
+            }
+        }, 5000);
+    </script>
+</body>
+</html>

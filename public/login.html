@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Kotedar Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-200 flex items-center justify-center h-screen">
+    <div class="bg-white p-8 rounded shadow-md w-96">
+        <h2 class="text-2xl font-bold mb-4">🛒 Rashan Admin Login</h2>
+        <input id="username" type="text" placeholder="Username" class="w-full p-2 border mb-2 rounded">
+        <input id="password" type="password" placeholder="Password" class="w-full p-2 border mb-4 rounded">
+        <button onclick="login()" class="w-full bg-blue-600 text-white p-2 rounded">Login</button>
+    </div>
+
+    <script>
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const res = await fetch('/auth/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username, password})
+            });
+            const data = await res.json();
+            if(data.success) window.location.href = '/index.html';
+            else alert(data.message);
+        }
+    </script>
+</body>
+</html>

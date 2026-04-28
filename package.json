@@ -1,0 +1,25 @@
+{
+  "name": "rashan-token-bot",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.15.2",
+    "bcrypt": "^6.0.0",
+    "body-parser": "^2.2.2",
+    "canvas": "^3.2.3",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0",
+    "jimp": "^0.22.12",
+    "mongoose": "^9.5.0",
+    "node-html-to-image": "^5.0.0",
+    "puppeteer": "^24.42.0"
+  }
+}
